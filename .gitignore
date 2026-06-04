@@ -1,0 +1,48 @@
+# Secrets — never commit
+.env
+
+# Raw PDFs are large and downloadable from WIPO Lex / Legislationline
+# Run `make seed` after cloning to upload them to MinIO
+raw_pdfs/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Docker volumes / runtime data
+postgres_data/
+minio_data/
+airflow_logs/
+airflow_dags/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Pytest / coverage
+.pytest_cache/
+.coverage
+htmlcov/

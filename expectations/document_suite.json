@@ -1,0 +1,56 @@
+{
+  "suite_name": "document_chunks_suite",
+  "description": "10 expectations validating the document_chunks table after ingestion",
+  "expectations": [
+    {
+      "expectation_type": "expect_table_to_exist",
+      "kwargs": {},
+      "meta": {"notes": "Table must exist before any other checks"}
+    },
+    {
+      "expectation_type": "expect_table_column_count_to_equal",
+      "kwargs": {"value": 10},
+      "meta": {"notes": "id, run_id, object_name, chunk_index, char_start, article_number, article_title, law_name, chunk_text, chroma_id"}
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {"column": "chunk_text"},
+      "meta": {"notes": "Every chunk must have text content"}
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {"column": "object_name"},
+      "meta": {"notes": "Every chunk must reference its source object"}
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {"column": "chroma_id"},
+      "meta": {"notes": "Every chunk must have a ChromaDB vector ID"}
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {"column": "law_name"},
+      "meta": {"notes": "Every chunk must be associated with a named law"}
+    },
+    {
+      "expectation_type": "expect_column_value_lengths_to_be_between",
+      "kwargs": {"column": "chunk_text", "min_value": 50, "max_value": 1200},
+      "meta": {"notes": "Chunks too short are useless; too long exceed context window"}
+    },
+    {
+      "expectation_type": "expect_column_values_to_match_regex",
+      "kwargs": {"column": "object_name", "regex": "^(raw|processed)/"},
+      "meta": {"notes": "All objects must live under raw/ or processed/ prefix in MinIO"}
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_between",
+      "kwargs": {"column": "chunk_index", "min_value": 0, "max_value": 1000},
+      "meta": {"notes": "A single document should not produce more than 1000 chunks (Criminal Procedure Code has 945)"}
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {"column": "article_number"},
+      "meta": {"notes": "KEY: every chunk must carry a legal article reference for citation"}
+    }
+  ]
+}

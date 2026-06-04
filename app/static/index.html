@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Albanian Legal Assistant</title>
+  <style>
+    /* ── Design tokens ───────────────────────────────────────────── */
+    :root {
+      --c-bg:        #07111f;
+      --c-surface:   #0d1e30;
+      --c-panel:     #112236;
+      --c-card:      #152a40;
+      --c-border:    #1e3a55;
+      --c-border-hi: #2a5278;
+      --c-gold:      #c9a84c;
+      --c-gold-lt:   #e0c46e;
+      --c-gold-dim:  #8a6d2a;
+      --c-text:      #dde6f0;
+      --c-text-2:    #8fa8c0;
+      --c-text-3:    #506070;
+      --c-green:     #3fb87a;
+      --c-yellow:    #d4a835;
+      --c-red:       #e05555;
+      --radius:      8px;
+      --shadow:      0 8px 32px rgba(0,0,0,.55);
+    }
+
+    /* ── Reset ───────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--c-bg);
+      color: var(--c-text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.65;
+      min-height: 100vh;
+    }
+
+    /* ── Header ──────────────────────────────────────────────────── */
+    header {
+      background: linear-gradient(180deg, #060e1a 0%, var(--c-surface) 100%);
+      border-bottom: 1px solid var(--c-border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .header-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: .9rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .header-icon {
+      font-size: 1.9rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .header-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--c-gold-lt);
+      letter-spacing: .015em;
+    }
+    .header-sub {
+      font-size: .72rem;
+      color: var(--c-text-3);
+      margin-top: .1rem;
+    }
+    .header-badge {
+      margin-left: auto;
+      font-size: .68rem;
+      color: var(--c-text-3);
+      border: 1px solid var(--c-border);
+      border-radius: 20px;
+      padding: .2rem .65rem;
+      white-space: nowrap;
+    }
+
+    /* ── Main layout ─────────────────────────────────────────────── */
+    main { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+    /* ── Demo questions ──────────────────────────────────────────── */
+    .section-label {
+      font-size: .68rem;
+      font-weight: 600;
+      color: var(--c-text-3);
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      margin-bottom: .55rem;
+    }
+    .demo-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .4rem;
+      margin-bottom: 1.75rem;
+    }
+    .demo-btn {
+      background: var(--c-panel);
+      border: 1px solid var(--c-border);
+      color: var(--c-text-2);
+      padding: .3rem .75rem;
+      border-radius: 20px;
+      font-size: .75rem;
+      cursor: pointer;
+      transition: background .13s, border-color .13s, color .13s;
+      line-height: 1.4;
+    }
+    .demo-btn:hover {
+      background: var(--c-card);
+      border-color: var(--c-gold-dim);
+      color: var(--c-gold-lt);
+    }
+
+    /* ── Search box ──────────────────────────────────────────────── */
+    .search-wrap {
+      background: var(--c-panel);
+      border: 1px solid var(--c-border);
+      border-radius: var(--radius);
+      padding: .85rem 1rem;
+      display: flex;
+      gap: .85rem;
+      align-items: flex-end;
+      transition: border-color .15s;
+      margin-bottom: 1.5rem;
+    }
+    .search-wrap:focus-within {
+      border-color: var(--c-gold);
+      box-shadow: 0 0 0 3px rgba(201,168,76,.08);
+    }
+    #question {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--c-text);
+      font-size: .97rem;
+      font-family: inherit;
+      resize: none;
+      min-height: 2.4rem;
+      max-height: 9rem;
+      line-height: 1.55;
+      overflow-y: auto;
+    }
+    #question::placeholder { color: var(--c-text-3); }
+    #question::-webkit-scrollbar { width: 4px; }
+    #question::-webkit-scrollbar-track { background: transparent; }
+    #question::-webkit-scrollbar-thumb { background: var(--c-border-hi); border-radius: 2px; }
+
+    .ask-btn {
+      background: var(--c-gold);
+      color: #07111f;
+      border: none;
+      border-radius: 6px;
+      padding: .55rem 1.4rem;
+      font-size: .875rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background .13s, transform .1s;
+      letter-spacing: .02em;
+    }
+    .ask-btn:hover:not(:disabled) { background: var(--c-gold-lt); transform: translateY(-1px); }
+    .ask-btn:active:not(:disabled) { transform: translateY(0); }
+    .ask-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+    /* ── Loading ─────────────────────────────────────────────────── */
+    .loading {
+      display: none;
+      align-items: center;
+      gap: .7rem;
+      color: var(--c-text-3);
+      font-size: .85rem;
+      margin-bottom: 1.5rem;
+      padding: .2rem 0;
+    }
+    .loading.on { display: flex; }
+    .spinner {
+      width: 17px; height: 17px;
+      border: 2px solid var(--c-border-hi);
+      border-top-color: var(--c-gold);
+      border-radius: 50%;
+      animation: spin .75s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Results ─────────────────────────────────────────────────── */
+    .results { display: none; }
+    .results.on {
+      display: block;
+      animation: rise .28s ease;
+    }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Answer card ─────────────────────────────────────────────── */
+    .answer-card {
+      background: var(--c-panel);
+      border: 1px solid var(--c-border);
+      border-left: 3px solid var(--c-gold);
+      border-radius: var(--radius);
+      padding: 1.4rem 1.5rem;
+      margin-bottom: 1.25rem;
+      box-shadow: var(--shadow);
+    }
+    .answer-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: .9rem;
+      gap: .5rem;
+      flex-wrap: wrap;
+    }
+    .answer-tag {
+      font-size: .67rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      color: var(--c-gold);
+    }
+    .timing-pills {
+      display: flex;
+      gap: .4rem;
+      flex-wrap: wrap;
+    }
+    .pill {
+      font-size: .68rem;
+      color: var(--c-text-3);
+      background: var(--c-card);
+      border: 1px solid var(--c-border);
+      border-radius: 20px;
+      padding: .15rem .55rem;
+    }
+    .answer-body {
+      color: var(--c-text);
+      font-size: .94rem;
+      line-height: 1.8;
+      white-space: pre-wrap;
+    }
+
+    /* ── Sources ─────────────────────────────────────────────────── */
+    .sources-header {
+      font-size: .68rem;
+      font-weight: 600;
+      color: var(--c-text-3);
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      margin-bottom: .65rem;
+    }
+    .sources-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: .7rem;
+    }
+    .src-card {
+      background: var(--c-card);
+      border: 1px solid var(--c-border);
+      border-radius: var(--radius);
+      padding: .9rem 1rem;
+      transition: border-color .13s, box-shadow .13s;
+    }
+    .src-card:hover {
+      border-color: var(--c-gold-dim);
+      box-shadow: 0 4px 16px rgba(0,0,0,.35);
+    }
+    .src-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: .4rem;
+      margin-bottom: .3rem;
+    }
+    .src-law {
+      font-size: .8rem;
+      font-weight: 600;
+      color: var(--c-text);
+      line-height: 1.35;
+    }
+    .score-badge {
+      font-size: .7rem;
+      font-weight: 700;
+      border-radius: 20px;
+      padding: .12rem .5rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .score-hi  { background: rgba(63,184,122,.15); color: var(--c-green); }
+    .score-mid { background: rgba(212,168,53,.15);  color: var(--c-yellow); }
+    .score-lo  { background: rgba(80,96,112,.2);    color: var(--c-text-3); }
+    .src-article {
+      font-size: .75rem;
+      color: var(--c-gold);
+      margin-bottom: .4rem;
+      font-weight: 500;
+    }
+    .src-excerpt {
+      font-size: .76rem;
+      color: var(--c-text-3);
+      line-height: 1.55;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* ── Error ───────────────────────────────────────────────────── */
+    .error-card {
+      display: none;
+      background: rgba(224,85,85,.08);
+      border: 1px solid rgba(224,85,85,.3);
+      border-left: 3px solid var(--c-red);
+      border-radius: var(--radius);
+      padding: .9rem 1.1rem;
+      color: #f09090;
+      font-size: .875rem;
+      margin-bottom: 1rem;
+    }
+    .error-card.on { display: block; animation: rise .2s ease; }
+
+    /* ── Empty state ─────────────────────────────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 3.5rem 1rem;
+      color: var(--c-text-3);
+    }
+    .empty-icon { font-size: 2.5rem; margin-bottom: .75rem; opacity: .4; }
+    .empty-text { font-size: .85rem; }
+
+    /* ── Footer ──────────────────────────────────────────────────── */
+    footer {
+      border-top: 1px solid var(--c-border);
+      text-align: center;
+      padding: 1.5rem;
+      margin-top: 3rem;
+      font-size: .72rem;
+      color: var(--c-text-3);
+      line-height: 1.8;
+    }
+
+    /* ── Responsive ──────────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      main { padding: 1.25rem 1rem 3rem; }
+      .header-badge { display: none; }
+      .sources-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────── -->
+<header>
+  <div class="header-inner">
+    <div class="header-icon">⚖️</div>
+    <div>
+      <div class="header-title">Albanian Legal RAG Assistant</div>
+      <div class="header-sub">Answers grounded in Albanian legislation · llama3.2:3b + all-MiniLM-L6-v2</div>
+    </div>
+    <div class="header-badge">🇦🇱 Albanian Law</div>
+  </div>
+</header>
+
+<main>
+
+  <!-- ── Demo questions ─────────────────────────────────────────── -->
+  <div class="section-label">Demo questions — click to fill</div>
+  <div class="demo-wrap" id="demoWrap"></div>
+
+  <!-- ── Search ────────────────────────────────────────────────── -->
+  <div class="search-wrap">
+    <textarea id="question"
+      placeholder="Ask a question about Albanian law…"
+      rows="1"
+      oninput="autoResize(this)"
+      onkeydown="handleKey(event)"></textarea>
+    <button class="ask-btn" id="askBtn" onclick="ask()">Ask</button>
+  </div>
+
+  <!-- ── Loading ───────────────────────────────────────────────── -->
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <span id="loadingMsg">Searching legislation and generating answer…</span>
+  </div>
+
+  <!-- ── Error ─────────────────────────────────────────────────── -->
+  <div class="error-card" id="errorCard"></div>
+
+  <!-- ── Results ───────────────────────────────────────────────── -->
+  <div class="results" id="results">
+    <div class="answer-card">
+      <div class="answer-meta">
+        <span class="answer-tag">Answer</span>
+        <div class="timing-pills" id="timingPills"></div>
+      </div>
+      <div class="answer-body" id="answerBody"></div>
+    </div>
+
+    <div class="sources-header" id="sourcesHeader"></div>
+    <div class="sources-grid" id="sourcesGrid"></div>
+  </div>
+
+  <!-- ── Empty state ───────────────────────────────────────────── -->
+  <div class="empty-state" id="emptyState">
+    <div class="empty-icon">📜</div>
+    <div class="empty-text">Select a demo question above or type your own.<br>Every answer cites the specific Albanian law and article.</div>
+  </div>
+
+</main>
+
+<footer>
+  Knowledge base: Civil Code · Criminal Code · Labor Code · Administrative Procedures Code ·
+  Industrial Property Law · Competition Law · Copyright Law · Constitution of Albania
+</footer>
+
+<script>
+  /* ── Demo questions ────────────────────────────────────────────── */
+  const DEMOS = [
+    "What are the grounds for employment termination in Albania?",
+    "How long does copyright protection last after the author's death?",
+    "What are the requirements to register a trademark in Albania?",
+    "What rights does an employee have regarding minimum wage?",
+    "What are the penalties for criminal copyright infringement?",
+    "What does Albanian data protection law say about consent?",
+    "Can an employer terminate a pregnant employee?",
+    "What is the statute of limitations for civil claims in Albania?",
+  ];
+
+  const demoWrap = document.getElementById('demoWrap');
+  DEMOS.forEach(q => {
+    const btn = document.createElement('button');
+    btn.className = 'demo-btn';
+    btn.textContent = q;
+    btn.onclick = () => fill(q);
+    demoWrap.appendChild(btn);
+  });
+
+  /* ── Helpers ───────────────────────────────────────────────────── */
+  function fill(text) {
+    const ta = document.getElementById('question');
+    ta.value = text;
+    autoResize(ta);
+    ta.focus();
+  }
+
+  function autoResize(ta) {
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(ta.scrollHeight, 144) + 'px';
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(); }
+  }
+
+  function esc(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function setMsg(text) {
+    const el = document.getElementById('loadingMsg');
+    if (el) el.textContent = text;
+  }
+
+  function setLoading(on) {
+    document.getElementById('loading').classList.toggle('on', on);
+    document.getElementById('askBtn').disabled = on;
+    if (on) {
+      document.getElementById('results').classList.remove('on');
+      document.getElementById('errorCard').classList.remove('on');
+      document.getElementById('emptyState').style.display = 'none';
+      setMsg('Searching legislation and generating answer…');
+    }
+  }
+
+  /* ── Core query ────────────────────────────────────────────────── */
+  async function ask() {
+    const question = document.getElementById('question').value.trim();
+    if (!question) return;
+
+    setLoading(true);
+
+    // AbortController — hard 300s browser-side timeout
+    const ctrl = new AbortController();
+    const hardTimeout = setTimeout(() => ctrl.abort(), 300_000);
+
+    // Phase messages for the first few seconds
+    const t1 = setTimeout(() => setMsg('Embedding query…'), 800);
+    const t2 = setTimeout(() => setMsg('Retrieving relevant articles…'), 1800);
+
+    // After 3s assume we are waiting on Ollama — start the 10-second counter
+    let genSeconds = 0;
+    let counterInterval = null;
+    const t3 = setTimeout(() => {
+      setMsg('Generating…');
+      counterInterval = setInterval(() => {
+        genSeconds += 10;
+        setMsg(`Generating… ${genSeconds}s`);
+      }, 10_000);
+    }, 3_000);
+
+    function cleanup() {
+      clearTimeout(hardTimeout);
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+      if (counterInterval) clearInterval(counterInterval);
+    }
+
+    try {
+      const res = await fetch('/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question, top_k: 5 }),
+        signal: ctrl.signal,
+      });
+      cleanup();
+
+      if (!res.ok) {
+        const txt = await res.text();
+        throw new Error(`HTTP ${res.status} — ${txt.slice(0, 200)}`);
+      }
+
+      render(await res.json());
+    } catch (err) {
+      cleanup();
+      if (err.name === 'AbortError') {
+        showError('Request timed out after 300 seconds. The model is still loading or overloaded — try again.');
+      } else {
+        showError(err.message);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  /* ── Render results ────────────────────────────────────────────── */
+  function render(data) {
+    /* timing pills */
+    const rms = data.retrieval_ms ?? 0;
+    const gms = data.generation_ms ?? 0;
+    document.getElementById('timingPills').innerHTML = [
+      `<span class="pill">retrieval ${rms} ms</span>`,
+      `<span class="pill">generation ${(gms / 1000).toFixed(1)} s</span>`,
+      `<span class="pill">total ${((rms + gms) / 1000).toFixed(1)} s</span>`,
+      `<span class="pill">${esc(data.model)}</span>`,
+    ].join('');
+
+    /* answer */
+    document.getElementById('answerBody').textContent = data.answer ?? '';
+
+    /* sources */
+    const sources = data.sources ?? [];
+    document.getElementById('sourcesHeader').textContent =
+      sources.length ? `Sources (${sources.length})` : '';
+
+    document.getElementById('sourcesGrid').innerHTML = sources.map(s => {
+      const pct = Math.round((s.relevance_score ?? 0) * 100);
+      const cls = pct >= 70 ? 'score-hi' : pct >= 50 ? 'score-mid' : 'score-lo';
+      return `
+        <div class="src-card">
+          <div class="src-top">
+            <div class="src-law">${esc(s.law_name ?? 'Unknown source')}</div>
+            <div class="score-badge ${cls}">${pct}%</div>
+          </div>
+          <div class="src-article">${esc(s.article_number ?? '—')}</div>
+          <div class="src-excerpt">${esc(s.excerpt ?? '')}</div>
+        </div>`;
+    }).join('');
+
+    document.getElementById('results').classList.add('on');
+    document.getElementById('emptyState').style.display = 'none';
+  }
+
+  /* ── Error display ─────────────────────────────────────────────── */
+  function showError(msg) {
+    const el = document.getElementById('errorCard');
+    el.textContent = `Error: ${msg}`;
+    el.classList.add('on');
+    document.getElementById('emptyState').style.display = 'none';
+  }
+</script>
+
+</body>
+</html>
